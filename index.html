@@ -1,0 +1,119 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  body { margin: 0; background: #222; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; color: white; font-family: sans-serif; }
+  canvas { border: 4px solid #fff; background: #555; }
+  .controls { margin-top: 15px; display: flex; gap: 20px; }
+  button { padding: 15px 30px; font-size: 18px; cursor: pointer; border: none; border-radius: 5px; }
+  .gas { background: green; color: white; }
+  .brake { background: red; color: white; }
+</style>
+<script src="https://sad.adsgram.ai/js/telegram-web-apps.js"></script>
+<script>
+  window.Adsgram.init({ blockId: "bot-65572" }).then(() => {
+    console.log("Adsgram ready");
+  });
+</script>
+</head>
+<body>
+
+<canvas id="gameCanvas" width="400" height="400"></canvas>
+<div class="controls">
+  <button class="gas" onmousedown="startGas()" onmouseup="stopGas()" ontouchstart="startGas()" ontouchend="stopGas()">Gas</button>
+  <button class="brake" onmousedown="startBrake()" onmouseup="stopBrake()" ontouchstart="startBrake()" ontouchend="stopBrake()">Brake</button>
+</div>
+<br>
+<button onclick="startGame()">Start Game</button>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+let carX = 180;
+let carY = 300;
+let speed = 0;
+let maxSpeed = 8;
+let acceleration = 0.2;
+let braking = 0.4;
+let friction = 0.05;
+
+let isGas = false;
+let isBrake = false;
+let gameRunning = false;
+let gameInterval;
+let score = 0;
+let roadOffset = 0;
+
+function startGas() { isGas = true; }
+function stopGas() { isGas = false; }
+function startBrake() { isBrake = true; }
+function stopBrake() { isBrake = false; }
+
+function drawRoad() {
+  ctx.fillStyle = "#285c33";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  ctx.strokeStyle = "white";
+  ctx.lineWidth = 4;
+  ctx.setLineDash([20, 20]);
+  ctx.lineDashOffset = -roadOffset;
+
+  ctx.beginPath();
+  ctx.moveTo(200, 0);
+  ctx.lineTo(200, 400);
+  ctx.stroke();
+
+  ctx.setLineDash([]);
+}
+
+function drawCar(x, y) {
+  ctx.fillStyle = "red";
+  ctx.fillRect(x, y, 40, 70);
+  ctx.fillStyle = "yellow";
+  ctx.fillRect(x - 5, y + 10, 5, 20);
+  ctx.fillRect(x + 40, y + 10, 5, 20);
+}
+
+function update() {
+  if (!gameRunning) return;
+
+  if (isGas) {
+    speed += acceleration;
+    if (speed > maxSpeed) speed = maxSpeed;
+  } else if (isBrake) {
+    speed -= braking;
+    if (speed < 0) speed = 0;
+  } else {
+    speed -= friction;
+    if (speed < 0) speed = 0;
+  }
+
+  roadOffset += speed * 2;
+  if (roadOffset > 40) roadOffset = 0;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawRoad();
+  drawCar(carX, carY);
+
+  ctx.fillStyle = "#fff";
+  ctx.font = "20px Arial";
+  ctx.fillText("Score: " + Math.floor(score), 20, 30);
+  score += speed * 0.1;
+}
+
+function startGame() {
+  carX = 180;
+  carY = 300;
+  speed = 0;
+  score = 0;
+  gameRunning = true;
+  clearInterval(gameInterval);
+  gameInterval = setInterval(update, 20);
+}
+</script>
+
+</body>
+</html>
+
